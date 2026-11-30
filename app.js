@@ -20,6 +20,7 @@ const S = {
   name: store.get('bungo.name') || '',
   pending: { letter: null, side: 'back' },
   confirmChallenge: false,
+  confirmEnd: false,
   hint: '',
   busy: false,
   seenSeq: -1,
@@ -67,6 +68,7 @@ function enter(id) {
       S.confirmChallenge = false;
       S.hint = '';
     }
+    if (S.game && S.game.status !== 'playing') S.confirmEnd = false;
     render();
   }, (e) => { S.netError = explain(e); render(); });
   S.net.presence(id);
@@ -200,6 +202,9 @@ document.addEventListener('click', (ev) => {
   else if (a === 'challenge-yes') act((x) => G.challenge(x, { uid: me(), now: S.net.now() }));
   else if (a === 'answer') submitAnswer(false);
   else if (a === 'giveup') submitAnswer(true);
+  else if (a === 'end') { S.confirmEnd = true; render(); }
+  else if (a === 'end-no') { S.confirmEnd = false; render(); }
+  else if (a === 'end-yes') { S.confirmEnd = false; act((x) => G.endGame(x, { uid: me() })); }
   else if (a === 'rematch') act((x) => G.rematch(x, { uid: me() }));
   void g;
 });
@@ -454,7 +459,15 @@ function viewPlay(g, r) {
       <p class="secs"><span id="tsec"></span>s</p>
     </section>
     <section class="action">${action}</section>
+    ${endControl(g)}
   </main>`;
+}
+
+// Host only: stop the game and send everyone back to the lobby.
+function endControl(g) {
+  if (!isHost(g)) return '';
+  if (!S.confirmEnd) return '<button class="link" data-act="end">End game</button>';
+  return `<div class="confirm"><p>End this game for everyone? Scores are cleared and all players go back to the lobby.</p><div class="row"><button class="btn grow" data-act="end-no">Keep playing</button><button class="btn danger" data-act="end-yes" ${S.busy ? 'disabled' : ''}>End game</button></div></div>`;
 }
 
 // What happened at the end of a round, plus real words that fit.
