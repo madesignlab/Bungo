@@ -236,6 +236,20 @@ function award(g, loser, info, now) {
 export function rematch(g, { uid }) {
   norm(g);
   if (g.status !== 'over' || effectiveHost(g) !== uid) return false;
+  toLobby(g);
+  return true;
+}
+
+// The host can stop a game that is under way. Nobody wins; everyone goes
+// back to the lobby, where the host can start a fresh game.
+export function endGame(g, { uid }) {
+  norm(g);
+  if (g.status !== 'playing' || effectiveHost(g) !== uid) return false;
+  toLobby(g);
+  return true;
+}
+
+function toLobby(g) {
   for (const id in g.players) { g.players[id].strikes = 0; g.players[id].out = false; }
   const waiting = Object.entries(g.watchers).filter(([id]) => g.presence[id]).sort((a, b) => a[1].at - b[1].at);
   for (const [id, w] of waiting) {
@@ -255,5 +269,4 @@ export function rematch(g, { uid }) {
   g.next = null;
   g.deadline = null;
   g.seq++;
-  return true;
 }
