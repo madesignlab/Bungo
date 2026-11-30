@@ -1,0 +1,14 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "games": {
+      "$gameId": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.exists() && $gameId.length == 6",
+        "frag": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "status": { ".validate": "newData.isString() && newData.val().length <= 10" }
+      }
+    }
+  }
+}
